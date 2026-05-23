@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>QR Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* ── Reset & Variables ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base:     #050a0e;
+      --bg-panel:    #080f14;
+      --bg-card:     #0d1820;
+      --bg-input:    #0a1520;
+      --border:      #1a3a50;
+      --border-glow: #00c8ff;
+      --accent-cyan: #00c8ff;
+      --accent-teal: #00ffcc;
+      --accent-warn: #ff6b35;
+      --text-primary:#e8f4ff;
+      --text-dim:    #4a7a9b;
+      --text-mono:   #00c8ff;
+      --glow-cyan:   rgba(0,200,255,0.18);
+      --glow-teal:   rgba(0,255,204,0.12);
+      --font-display:'Exo 2', sans-serif;
+      --font-mono:   'Share Tech Mono', monospace;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── Animated grid background ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,200,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,200,255,0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,200,255,0.07) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ── */
+    .app {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8,15,20,0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .profile-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #00c8ff 0%, #00ffcc 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(0,200,255,0.45), inset 0 1px 1px rgba(255,255,255,0.2);
+      flex-shrink: 0;
+      animation: logoBreath 3s ease-in-out infinite;
+    }
+    @keyframes logoBreath {
+      0%,100% { box-shadow: 0 0 18px rgba(0,200,255,0.45); }
+      50%      { box-shadow: 0 0 32px rgba(0,200,255,0.7); }
+    }
+    .profile-logo svg { width: 26px; height: 26px; }
+
+    .header-text { flex: 1; }
+    .header-title {
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #00c8ff, #00ffcc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-top: 1px;
+    }
+
+    .header-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--accent-teal);
+      border: 1px solid rgba(0,255,204,0.3);
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(0,255,204,0.05);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pulse-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent-teal);
+      box-shadow: 0 0 6px var(--accent-teal);
+      animation: blink 1.4s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+    /* ── Main Content ── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      padding: 36px 40px;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Panel ── */
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      position: relative;
+      overflow: hidden;
+      animation: panelIn 0.5s cubic-bezier(0.16,1,0.3,1) both;
+    }
+    .panel:nth-child(2) { animation-delay: 0.1s; }
+    @keyframes panelIn {
+      from { opacity:0; transform:translateY(20px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* corner accents */
+    .panel::before, .panel::after {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px;
+      border-color: var(--accent-cyan);
+      border-style: solid;
+    }
+    .panel::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-radius: 16px 0 0 0; }
+    .panel::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-radius: 0 0 16px 0; }
+
+    .panel-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent-cyan);
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-title::before {
+      content: '';
+      display: inline-block;
+      width: 20px; height: 1px;
+      background: var(--accent-cyan);
+    }
+
+    /* ── NEW: Color Picker Row ── */
+    .color-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .color-field {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .color-field .input-label { margin-bottom: 0; }
+    .color-swatch-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      transition: border-color 0.2s;
+    }
+    .color-swatch-wrap:focus-within {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(0,200,255,0.12);
+    }
+    .color-swatch-wrap input[type="color"] {
+      width: 28px; height: 28px;
+      border: none; background: none;
+      padding: 0; cursor: pointer;
+      border-radius: 6px; overflow: hidden;
+    }
+    .color-hex-label {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+      flex: 1;
+    }
+
+    /* ── NEW: Logo Upload ── */
+    .logo-upload-group {
+      margin-bottom: 16px;
+    }
+    .drop-zone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      background: var(--bg-input);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent-cyan);
+      background: rgba(0,200,255,0.04);
+    }
+    .drop-zone input[type="file"] { display: none; }
+    .drop-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 14px;
+      color: var(--text-dim);
+    }
+    .drop-placeholder svg { width: 22px; height: 22px; opacity: 0.5; }
+    .drop-placeholder span { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; }
+    .drop-placeholder em   { color: var(--accent-cyan); font-style: normal; }
+    .logo-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      width: 100%;
+    }
+    .logo-thumb {
+      width: 36px; height: 36px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: white;
+      flex-shrink: 0;
+    }
+    .logo-filename {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .logo-remove {
+      background: none; border: none;
+      color: var(--accent-warn);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+    .logo-remove:hover { text-decoration: underline; }
+
+    /* ── Input Field ── */
+    .input-group {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .input-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      overflow: hidden;
+    }
+    .input-wrap:focus-within {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(0,200,255,0.12), 0 0 20px rgba(0,200,255,0.08);
+    }
+
+    .input-icon {
+      padding: 0 12px;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    #url-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 13px 0;
+      letter-spacing: 0.02em;
+    }
+    #url-input::placeholder { color: var(--text-dim); }
+
+    .cancel-btn {
+      width: 38px;
+      height: 38px;
+      margin: 4px;
+      border-radius: 7px;
+      border: none;
+      background: rgba(255,107,53,0.1);
+      color: var(--accent-warn);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.1s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cancel-btn.visible { opacity: 1; pointer-events: all; }
+    .cancel-btn:hover { background: rgba(255,107,53,0.22); transform: scale(1.1); }
+    .cancel-btn svg { width: 14px; height: 14px; }
+
+    /* ── Error message ── */
+    .error-msg {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #ff6b6b;
+      background: rgba(255,107,107,0.08);
+      border: 1px solid rgba(255,107,107,0.2);
+      border-radius: 6px;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    /* ── Generate Button ── */
+    .generate-btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #007aad 0%, #00a8cc 50%, #00c8ff 100%);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 20px rgba(0,200,255,0.25);
+    }
+    .generate-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.15) 100%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .generate-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,200,255,0.4); }
+    .generate-btn:hover::before { opacity: 1; }
+    .generate-btn:active { transform: translateY(0); }
+    .generate-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-spinner {
+      display: none;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading .btn-spinner { display: block; }
+    .loading .btn-text { display: none; }
+
+    /* ── Divider ── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 20px 0;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── Info rows ── */
+    .info-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--bg-input);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .info-key {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+    .info-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-teal);
+    }
+
+    /* ── Lambda Status ── */
+    .lambda-box {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      display: none;
+    }
+    .lambda-box.show { display: block; }
+    .lambda-box.ok    { border-color: rgba(0,255,204,0.3); background: rgba(0,255,204,0.04); }
+    .lambda-box.warn  { border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.04); }
+    .lambda-box.err   { border-color: rgba(255,107,107,0.3); background: rgba(255,107,107,0.04); }
+
+    .lambda-title {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .lambda-box.ok   .lambda-title { color: var(--accent-teal); }
+    .lambda-box.warn .lambda-title { color: #fbbf24; }
+    .lambda-box.err  .lambda-title { color: #ff6b6b; }
+
+    .lambda-msg {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      word-break: break-all;
+    }
+
+    /* ── Preview Panel ── */
+    .preview-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .qr-canvas-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 280px;
+      position: relative;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: border-color 0.3s;
+    }
+    .qr-canvas-wrap.has-qr {
+      border-color: rgba(0,200,255,0.25);
+      box-shadow: 0 0 30px rgba(0,200,255,0.06);
+    }
+
+    /* scanline effect */
+    .qr-canvas-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,200,255,0.015) 2px,
+        rgba(0,200,255,0.015) 4px
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-dim);
+      transition: opacity 0.3s;
+    }
+    .empty-state.hidden { opacity: 0; }
+
+    .qr-placeholder-icon {
+      opacity: 0.25;
+    }
+    .qr-placeholder-icon svg {
+      width: 72px; height: 72px;
+      color: var(--accent-cyan);
+    }
+    .empty-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    #qr-output {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.92);
+      transition: opacity 0.4s, transform 0.4s cubic-bezier(0.16,1,0.3,1);
+      z-index: 1;
+    }
+    #qr-output.show { opacity: 1; transform: scale(1); }
+    #qr-output img {
+      max-width: 85%;
+      max-height: 85%;
+      border-radius: 8px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.6);
+    }
+
+    /* scan animation on generate */
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+      top: -2px;
+      display: none;
+      z-index: 3;
+    }
+    .scanning .scan-line {
+      display: block;
+      animation: scanDown 0.8s ease-in-out;
+    }
+    @keyframes scanDown {
+      from { top: 0; opacity: 1; }
+      to   { top: 100%; opacity: 0; }
+    }
+
+    /* ── Download Button ── */
+    .download-btn {
+      margin-top: 16px;
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--accent-teal);
+      border-radius: 10px;
+      background: rgba(0,255,204,0.06);
+      color: var(--accent-teal);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .download-btn.show { opacity: 1; pointer-events: all; animation: fadeUp 0.3s ease both; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+    .download-btn:hover {
+      background: rgba(0,255,204,0.12);
+      box-shadow: 0 0 20px rgba(0,255,204,0.2);
+      transform: translateY(-1px);
+    }
+    .download-btn svg { width: 16px; height: 16px; }
+
+    /* ── Footer ── */
+    footer {
+      padding: 16px 40px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(8,15,20,0.6);
+    }
+    .footer-text {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+    .footer-stack {
+      display: flex;
+      gap: 12px;
+    }
+    .stack-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .stack-tag.flask  { color: #68d391; border: 1px solid rgba(104,211,145,0.25); background: rgba(104,211,145,0.06); }
+    .stack-tag.aws    { color: #fc9f5b; border: 1px solid rgba(252,159,91,0.25);  background: rgba(252,159,91,0.06); }
+    .stack-tag.python { color: #90cdf4; border: 1px solid rgba(144,205,244,0.25); background: rgba(144,205,244,0.06); }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      header { padding: 16px 20px; }
+      main   { grid-template-columns: 1fr; padding: 20px; }
+      footer { padding: 12px 20px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header>
+    <div class="profile-logo">
+      <svg viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="9" height="9" rx="2" fill="#050a0e"/>
+        <rect x="15" y="2" width="9" height="9" rx="2" fill="#050a0e"/>
+        <rect x="2" y="15" width="9" height="9" rx="2" fill="#050a0e"/>
+        <rect x="4" y="4" width="5" height="5" rx="1" fill="white" opacity="0.9"/>
+        <rect x="17" y="4" width="5" height="5" rx="1" fill="white" opacity="0.9"/>
+        <rect x="4" y="17" width="5" height="5" rx="1" fill="white" opacity="0.9"/>
+        <rect x="17" y="17" width="3" height="3" rx="0.5" fill="white" opacity="0.9"/>
+        <rect x="22" y="17" width="3" height="3" rx="0.5" fill="white" opacity="0.9"/>
+        <rect x="17" y="22" width="3" height="3" rx="0.5" fill="white" opacity="0.9"/>
+        <rect x="22" y="22" width="3" height="3" rx="0.5" fill="white" opacity="0.9"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <div class="header-title">QR Generator</div>
+      <div class="header-sub">Flask · AWS Lambda · S3</div>
+    </div>
+    <div class="header-badge">
+      <span class="pulse-dot"></span>
+      System Online
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Left: Controls -->
+    <div class="panel">
+      <div class="panel-title">Input Configuration</div>
+
+      <div class="input-group">
+        <label class="input-label" for="url-input">Target URL or Text</label>
+        <div class="input-wrap">
+          <span class="input-icon">
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M12.586 4.586a2 2 0 112.828 2.828l-3 3a2 2 0 01-2.828 0 1 1 0 00-1.414 1.414 4 4 0 005.656 0l3-3a4 4 0 00-5.656-5.656l-1.5 1.5a1 1 0 101.414 1.414l1.5-1.5zm-5 5a2 2 0 012.828 0 1 1 0 101.414-1.414 4 4 0 00-5.656 0l-3 3a4 4 0 105.656 5.656l1.5-1.5a1 1 0 10-1.414-1.414l-1.5 1.5a2 2 0 11-2.828-2.828l3-3z" clip-rule="evenodd"/>
+            </svg>
+          </span>
+          <input type="text" id="url-input" placeholder="https://example.com" autocomplete="off" spellcheck="false"/>
+          <button class="cancel-btn" id="cancel-btn" title="Clear">
+            <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="1" y1="1" x2="13" y2="13"/><line x1="13" y1="1" x2="1" y2="13"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="error-msg" id="error-msg">⚠ Please enter a valid URL or text to encode.</div>
+
+      <!-- ── NEW: Color Pickers ── -->
+      <div class="color-row">
+        <div class="color-field">
+          <label class="input-label" for="qr-fg-color">QR Color</label>
+          <div class="color-swatch-wrap">
+            <input type="color" id="qr-fg-color" value="#0d1820" title="QR module color"/>
+            <span class="color-hex-label" id="fg-hex-label">#0d1820</span>
+          </div>
+        </div>
+        <div class="color-field">
+          <label class="input-label" for="qr-bg-color">Background</label>
+          <div class="color-swatch-wrap">
+            <input type="color" id="qr-bg-color" value="#ffffff" title="QR background color"/>
+            <span class="color-hex-label" id="bg-hex-label">#ffffff</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── NEW: Logo Upload ── -->
+      <div class="logo-upload-group">
+        <label class="input-label">Center Logo <span style="color:var(--text-dim);font-weight:400;text-transform:none;letter-spacing:0">(optional)</span></label>
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="logo-file-input" accept="image/*"/>
+          <div class="drop-placeholder" id="drop-placeholder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+            </svg>
+            <span>Drop image or <em>browse</em></span>
+            <span>PNG · JPG · SVG · WEBP</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="generate-btn" id="generate-btn">
+        <div class="btn-inner">
+          <div class="btn-spinner"></div>
+          <svg class="btn-text" width="16" height="16" viewBox="0 0 20 20" fill="currentColor">
+            <path d="M3 4a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1V4zm0 9a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1H4a1 1 0 01-1-1v-3zm9-9a1 1 0 011-1h3a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1V4zm2 9a1 1 0 100 2h.01a1 1 0 100-2H14zm3 1a1 1 0 011-1h.01a1 1 0 110 2H18a1 1 0 01-1-1zm-3 3a1 1 0 100 2h.01a1 1 0 100-2H14zm3 1a1 1 0 011-1h.01a1 1 0 110 2H18a1 1 0 01-1-1z"/>
+          </svg>
+          <span class="btn-text">Generate QR Code</span>
+        </div>
+      </button>
+
+      <div class="divider">Generation Info</div>
+
+      <div class="info-grid">
+        <div class="info-row">
+          <span class="info-key">Error Correction</span>
+          <span class="info-val">Level H (30%)</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Format</span>
+          <span class="info-val">PNG · Transparent BG</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Module Style</span>
+          <span class="info-val">Rounded</span>
+        </div>
+        <div class="info-row">
+          <span class="info-key">Logging</span>
+          <span class="info-val">AWS Lambda → S3</span>
+        </div>
+      </div>
+
+      <!-- Lambda Status -->
+      <div class="lambda-box" id="lambda-box">
+        <div class="lambda-title" id="lambda-title">Lambda Status</div>
+        <div class="lambda-msg" id="lambda-msg"></div>
+      </div>
+    </div>
+
+    <!-- Right: Preview -->
+    <div class="panel preview-area">
+      <div class="panel-title">QR Preview</div>
+
+      <div class="qr-canvas-wrap" id="qr-wrap">
+        <div class="scan-line" id="scan-line"></div>
+        <div class="empty-state" id="empty-state">
+          <div class="qr-placeholder-icon">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2">
+              <rect x="8" y="8" width="26" height="26" rx="4"/>
+              <rect x="46" y="8" width="26" height="26" rx="4"/>
+              <rect x="8" y="46" width="26" height="26" rx="4"/>
+              <rect x="14" y="14" width="14" height="14" rx="2" fill="currentColor" opacity="0.2"/>
+              <rect x="52" y="14" width="14" height="14" rx="2" fill="currentColor" opacity="0.2"/>
+              <rect x="14" y="52" width="14" height="14" rx="2" fill="currentColor" opacity="0.2"/>
+              <rect x="46" y="46" width="10" height="10" rx="1"/>
+              <rect x="60" y="46" width="10" height="10" rx="1"/>
+              <rect x="46" y="60" width="10" height="10" rx="1"/>
+              <rect x="60" y="60" width="10" height="10" rx="1"/>
+            </svg>
+          </div>
+          <div class="empty-label">Awaiting Input</div>
+        </div>
+
+        <div id="qr-output">
+          <!-- QR image injected here -->
+        </div>
+      </div>
+
+      <button class="download-btn" id="download-btn">
+        <svg viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/>
+        </svg>
+        Download QR Code
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <span class="footer-text">QR Generator v1.0 — Full-Stack App</span>
+    <div class="footer-stack">
+      <span class="stack-tag flask">Flask</span>
+      <span class="stack-tag aws">AWS Lambda</span>
+      <span class="stack-tag python">Python</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  const API = "http://52.66.249.232:5000/";
+
+  // ── Existing DOM refs (unchanged) ──
+  const urlInput    = document.getElementById('url-input');
+  const cancelBtn   = document.getElementById('cancel-btn');
+  const generateBtn = document.getElementById('generate-btn');
+  const downloadBtn = document.getElementById('download-btn');
+  const errorMsg    = document.getElementById('error-msg');
+  const qrOutput    = document.getElementById('qr-output');
+  const emptyState  = document.getElementById('empty-state');
+  const qrWrap      = document.getElementById('qr-wrap');
+  const scanLine    = document.getElementById('scan-line');
+  const lambdaBox   = document.getElementById('lambda-box');
+  const lambdaTitle = document.getElementById('lambda-title');
+  const lambdaMsg   = document.getElementById('lambda-msg');
+
+  // ── NEW: color picker + logo refs ──
+  const fgColorInput  = document.getElementById('qr-fg-color');
+  const bgColorInput  = document.getElementById('qr-bg-color');
+  const fgHexLabel    = document.getElementById('fg-hex-label');
+  const bgHexLabel    = document.getElementById('bg-hex-label');
+  const dropZone      = document.getElementById('drop-zone');
+  const logoFileInput = document.getElementById('logo-file-input');
+  const dropPlaceholder = document.getElementById('drop-placeholder');
+
+  let currentQrDataUrl = null;
+  // NEW: holds the logo File object (or null)
+  let logoFile = null;
+
+  // ── NEW: Live hex labels for color pickers ──
+  fgColorInput.addEventListener('input', () => { fgHexLabel.textContent = fgColorInput.value; });
+  bgColorInput.addEventListener('input', () => { bgHexLabel.textContent = bgColorInput.value; });
+
+  // ── NEW: Logo upload — click to browse ──
+  dropZone.addEventListener('click', () => logoFileInput.click());
+
+  logoFileInput.addEventListener('change', () => {
+    const file = logoFileInput.files[0];
+    if (file) attachLogo(file);
+  });
+
+  // ── NEW: Logo upload — drag & drop ──
+  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', ()  => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) attachLogo(file);
+  });
+
+  function attachLogo(file) {
+    logoFile = file;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      dropPlaceholder.innerHTML = `
+        <div class="logo-preview-row">
+          <img src="${ev.target.result}" class="logo-thumb" alt="logo"/>
+          <span class="logo-filename">${file.name}</span>
+          <button class="logo-remove" id="logo-remove-btn">✕ Remove</button>
+        </div>`;
+      document.getElementById('logo-remove-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeLogo();
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeLogo() {
+    logoFile = null;
+    logoFileInput.value = '';
+    dropPlaceholder.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+      </svg>
+      <span>Drop image or <em>browse</em></span>
+      <span>PNG · JPG · SVG · WEBP</span>`;
+  }
+
+  // ── Existing: Show/hide cancel button ──
+  urlInput.addEventListener('input', () => {
+    cancelBtn.classList.toggle('visible', urlInput.value.length > 0);
+    errorMsg.classList.remove('show');
+  });
+
+  // ── UPDATED: Cancel clears input AND hides QR preview ──
+  cancelBtn.addEventListener('click', () => {
+    urlInput.value = '';
+    cancelBtn.classList.remove('visible');
+    errorMsg.classList.remove('show');
+
+    // NEW: hide the QR preview immediately
+    currentQrDataUrl = null;
+    qrOutput.classList.remove('show');
+    qrOutput.innerHTML = '';
+    emptyState.classList.remove('hidden');
+    qrWrap.classList.remove('has-qr');
+    downloadBtn.classList.remove('show');
+    lambdaBox.classList.remove('show', 'ok', 'warn', 'err');
+
+    urlInput.focus();
+  });
+
+  // ── Existing: Enter key ──
+  urlInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') generateBtn.click();
+  });
+
+  // ── UPDATED: Generate — now sends fg_color, bg_color, and optional logo via FormData ──
+  generateBtn.addEventListener('click', async () => {
+    const url = urlInput.value.trim();
+    if (!url) { errorMsg.classList.add('show'); return; }
+    errorMsg.classList.remove('show');
+
+    // Loading state (unchanged)
+    generateBtn.disabled = true;
+    generateBtn.classList.add('loading');
+    downloadBtn.classList.remove('show');
+    lambdaBox.classList.remove('show', 'ok', 'warn', 'err');
+
+    // Scan animation (unchanged)
+    qrWrap.classList.add('scanning');
+    setTimeout(() => qrWrap.classList.remove('scanning'), 900);
+
+    try {
+        const formData = new FormData();
+
+         formData.append("url", urlInput.value.trim());
+         formData.append("fg_color", fgColorInput.value);
+         formData.append("bg_color", bgColorInput.value);
+
+        // attach logo if selected
+         if (logoFile) {
+            formData.append("logo", logoFile);
+        }
+
+        const res = await fetch(API, {
+            method: "POST",
+            body: formData
+});
+      const text = await res.text();
+      console.log(text);
+      const data = JSON.parse(text);
+
+      if (!res.ok || data.error) throw new Error(data.error || 'Generation failed');
+
+      // Show QR (unchanged)
+      const img = document.createElement('img');
+      img.src = `data:image/png;base64,${data.image}`;
+      img.alt = 'Generated QR Code';
+      currentQrDataUrl = img.src;
+
+      qrOutput.innerHTML = '';
+      qrOutput.appendChild(img);
+      qrOutput.classList.add('show');
+      emptyState.classList.add('hidden');
+      qrWrap.classList.add('has-qr');
+
+      downloadBtn.classList.add('show');
+
+      // Lambda status (unchanged)
+      const ls = data.lambda_status || {};
+      if (ls.status === 'logged') {
+        showLambda('ok', 'Lambda → S3 ✓', `Saved: ${ls.key || 'log written'}`);
+      } else if (ls.status === 'skipped') {
+        showLambda('warn', 'Lambda Skipped', ls.reason || 'LAMBDA_FUNCTION_URL not set');
+      } else {
+        showLambda('err', 'Lambda Error', ls.message || 'Unknown error');
+      }
+
+    } catch (err) {
+      errorMsg.textContent = `⚠ ${err.message}`;
+      errorMsg.classList.add('show');
+    } finally {
+      generateBtn.disabled = false;
+      generateBtn.classList.remove('loading');
+    }
+  });
+
+  // ── Existing: Download ──
+  downloadBtn.addEventListener('click', () => {
+    if (!currentQrDataUrl) return;
+    const a = document.createElement('a');
+    a.href = currentQrDataUrl;
+    a.download = `qr-code-${Date.now()}.png`;
+    a.click();
+  });
+
+  // ── Existing: showLambda helper ──
+  function showLambda(type, title, msg) {
+    lambdaBox.className = `lambda-box show ${type}`;
+    lambdaTitle.textContent = title;
+    lambdaMsg.textContent   = msg;
+  }
+</script>
+</body>
+</html>
